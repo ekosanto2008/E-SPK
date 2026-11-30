@@ -62,7 +62,7 @@ export default function SpkDocumentViewer({
             preloadImg.onerror = () => resolve();
           });
         }
-      } catch {}
+      } catch { }
     }
 
     // Beri jeda cukup agar seluruh 10 halaman siap dirender di DOM
@@ -74,6 +74,9 @@ export default function SpkDocumentViewer({
   // Cetak/Unduh Halaman 10 saja (jika sudah final, sertakan TTD Kadis & PPPK bermeterai)
   const handlePrintSignaturePage = async () => {
     setDownloading(true);
+    if (typeof window !== "undefined") {
+      window.dispatchEvent(new CustomEvent("app-loading-start"));
+    }
     try {
       let blob: Blob;
 
@@ -102,6 +105,9 @@ export default function SpkDocumentViewer({
       console.error("Gagal generate PDF:", err);
     } finally {
       setDownloading(false);
+      if (typeof window !== "undefined") {
+        window.dispatchEvent(new CustomEvent("app-loading-stop"));
+      }
     }
   };
 

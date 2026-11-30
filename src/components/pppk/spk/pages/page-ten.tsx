@@ -259,22 +259,20 @@ export default function SpkPageTen({
                 <button
                   type="button"
                   onClick={() => setViewMode("naskah")}
-                  className={`px-3 py-1 rounded-md text-xs font-medium transition-all ${
-                    viewMode === "naskah"
+                  className={`px-3 py-1 rounded-md text-xs font-medium transition-all ${viewMode === "naskah"
                       ? "bg-white text-emerald-900 shadow-xs font-bold"
                       : "text-emerald-700 hover:text-emerald-950"
-                  }`}
+                    }`}
                 >
                   Format Naskah Resmi (Standar Cetak)
                 </button>
                 <button
                   type="button"
                   onClick={() => setViewMode("full_scan")}
-                  className={`px-3 py-1 rounded-md text-xs font-medium transition-all ${
-                    viewMode === "full_scan"
+                  className={`px-3 py-1 rounded-md text-xs font-medium transition-all ${viewMode === "full_scan"
                       ? "bg-white text-emerald-900 shadow-xs font-bold"
                       : "text-emerald-700 hover:text-emerald-950"
-                  }`}
+                    }`}
                 >
                   Lihat Lembar Scan Penuh
                 </button>
@@ -420,9 +418,8 @@ export default function SpkPageTen({
                       {/* Canvas Berisi Potongan Meterai Fisik Rp 10.000 + TTD Basah dari Berkas Scan */}
                       <canvas
                         ref={meteraiCanvasRef}
-                        className={`w-[67mm] h-[36mm] max-w-full object-contain border-0 outline-none shadow-none block mx-auto ${
-                          renderStatus === "loading" ? "opacity-0" : "opacity-100"
-                        } transition-opacity duration-300`}
+                        className={`w-[67mm] h-[36mm] max-w-full object-contain border-0 outline-none shadow-none block mx-auto ${renderStatus === "loading" ? "opacity-0" : "opacity-100"
+                          } transition-opacity duration-300`}
                         style={{
                           width: "67mm",
                           height: "36mm",

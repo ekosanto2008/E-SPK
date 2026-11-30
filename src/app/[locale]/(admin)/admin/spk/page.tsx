@@ -1,5 +1,6 @@
 "use client";
 
+import GradientLoader from "@/components/common/gradient-loader";
 import PageBreadcrumb from "@/components/common/page-breadcrumb";
 import AdminSpkManagement from "@/components/admin/spk/admin-spk-management";
 import type { AdminSpkValidationItem } from "@/components/admin/spk/types";
@@ -69,9 +70,7 @@ export default function AdminSpkPage() {
       <PageBreadcrumb pageTitle="Verifikasi & Pengesahan SPK PPPK" />
 
       {loading ? (
-        <div className="flex h-40 items-center justify-center text-sm text-gray-500">
-          Memuat berkas SPK masuk...
-        </div>
+        <GradientLoader text="Memuat berkas SPK masuk..." className="py-24" />
       ) : (
         <AdminSpkManagement initialItems={items} onRefresh={fetchSpks} />
       )}
