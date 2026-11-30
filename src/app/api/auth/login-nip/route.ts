@@ -36,47 +36,54 @@ export async function POST(request: Request) {
 
       emailToAuth = `${trimmedId}@spk.internal`;
 
-      // 2. Lazy Registration: jika belum punya user_id / auth record, buatkan otomatis
-      if (!pppkData.user_id) {
-        // Cek apakah akun auth sudah pernah dibuat sebelumnya
-        const { data: userList } = await supabaseAdmin.auth.admin.listUsers();
-        const existingAuthUser = userList?.users?.find(
-          (u) => u.email === emailToAuth
-        );
+      // 2. Lazy Registration & Sinkronisasi Kredensial Awal:
+      // Jika akun auth belum ada, buatkan otomatis.
+      // Jika user login menggunakan password default (NIP), pastikan kredensial auth tersinkronisasi.
+      const { data: userList } = await supabaseAdmin.auth.admin.listUsers();
+      const existingAuthUser = userList?.users?.find(
+        (u) => u.email === emailToAuth
+      );
 
-        let authUserId = existingAuthUser?.id;
+      let authUserId = pppkData.user_id || existingAuthUser?.id;
 
-        if (!authUserId) {
-          // Buat akun auth baru dengan password default = NIP
-          const { data: newAuth, error: createAuthErr } =
-            await supabaseAdmin.auth.admin.createUser({
-              email: emailToAuth,
-              password: password, // jika saat registrasi awal user memasukkan default NIP
-              email_confirm: true,
-              user_metadata: {
-                role: "pppk",
-                nip: trimmedId,
-                name: pppkData.nama,
-              },
-            });
+      if (!authUserId) {
+        // Buat akun auth baru dengan password default = NIP
+        const { data: newAuth, error: createAuthErr } =
+          await supabaseAdmin.auth.admin.createUser({
+            email: emailToAuth,
+            password: password,
+            email_confirm: true,
+            user_metadata: {
+              role: "pppk",
+              nip: trimmedId,
+              name: pppkData.nama,
+            },
+          });
 
-          if (createAuthErr || !newAuth.user) {
-            return NextResponse.json(
-              { error: createAuthErr?.message || "Gagal membuat akun PPPK" },
-              { status: 500 }
-            );
-          }
-          authUserId = newAuth.user.id;
+        if (createAuthErr || !newAuth.user) {
+          return NextResponse.json(
+            { error: createAuthErr?.message || "Gagal membuat akun PPPK" },
+            { status: 500 }
+          );
         }
-
-        // Pastikan record profile ada
-        await supabaseAdmin.from("profiles").upsert({
-          id: authUserId,
-          role: "pppk",
-          email: emailToAuth,
+        authUserId = newAuth.user.id;
+      } else if (password === trimmedId) {
+        // Jika user login menggunakan password awal (NIP), pastikan kata sandi auth selalu sinkron
+        await supabaseAdmin.auth.admin.updateUserById(authUserId, {
+          password: password,
+          email_confirm: true,
         });
+      }
 
-        // Tautkan user_id ke tabel pppk
+      // Pastikan record profile ada
+      await supabaseAdmin.from("profiles").upsert({
+        id: authUserId,
+        role: "pppk",
+        email: emailToAuth,
+      });
+
+      // Tautkan user_id ke tabel pppk jika belum tertaut
+      if (pppkData.user_id !== authUserId) {
         await supabaseAdmin
           .from("pppk")
           .update({ user_id: authUserId })
