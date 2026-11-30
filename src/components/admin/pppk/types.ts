@@ -1,3 +1,5 @@
+export type PegawaiStatus = "aktif" | "pensiun" | "resign" | "meninggal";
+
 export interface PppkRecord {
   id: string;
   nip: string;
@@ -11,6 +13,9 @@ export interface PppkRecord {
   jabatan?: string | null;
   unit_kerja?: string | null;
   profil_lengkap: boolean;
+  status_pegawai?: PegawaiStatus;
+  catatan_status?: string | null;
+  tanggal_status?: string | null;
   spk?: {
     id: string;
     status: "menunggu_ttd_pppk" | "menunggu_ttd_laksma" | "ditolak" | "selesai" | "expired";

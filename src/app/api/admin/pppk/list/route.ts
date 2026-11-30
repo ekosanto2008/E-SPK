@@ -33,13 +33,32 @@ export async function GET() {
 
     if (error) throw error;
 
+    // Ambil metadata status tambahan dari storage
+    let statusMap: Record<string, any> = {};
+    try {
+      const { data: fileData } = await supabaseAdmin.storage
+        .from("signatures")
+        .download("meta/pppk_status.json");
+      if (fileData) {
+        const text = await fileData.text();
+        statusMap = JSON.parse(text || "{}");
+      }
+    } catch {
+      statusMap = {};
+    }
+
     const formatted = (data || []).map((row: any) => {
       const activeSpk = Array.isArray(row.spk)
         ? row.spk.find((s: any) => s.status !== "expired")
         : row.spk;
 
+      const metaStatus = statusMap[row.id] || {};
+
       return {
         ...row,
+        status_pegawai: row.status_pegawai || metaStatus.status_pegawai || "aktif",
+        catatan_status: row.catatan_status || metaStatus.catatan_status || null,
+        tanggal_status: row.tanggal_status || metaStatus.tanggal_status || null,
         spk: activeSpk
           ? {
               id: activeSpk.id,

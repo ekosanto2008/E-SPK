@@ -26,10 +26,10 @@ export const adminNavItems: NavItem[] = [
     path: "/admin/pppk",
   },
   {
-    key: "admin-pensiun",
+    key: "admin-pppk-nonaktif",
     icon: <ArchiveIcon className="size-6" />,
-    name: "Pegawai Pensiun",
-    path: "/admin/pensiun",
+    name: "PPPK Tidak Aktif",
+    path: "/admin/pppk-nonaktif",
   },
   {
     key: "admin-spk",

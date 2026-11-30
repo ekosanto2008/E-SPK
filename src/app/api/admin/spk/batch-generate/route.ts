@@ -42,6 +42,19 @@ export async function POST(request: Request) {
     }
 
     const endContractDate = new Date(masa_kerja_selesai);
+    let statusMap: Record<string, any> = {};
+    try {
+      const { data: fileData } = await supabaseAdmin.storage
+        .from("signatures")
+        .download("meta/pppk_status.json");
+      if (fileData) {
+        const text = await fileData.text();
+        statusMap = JSON.parse(text || "{}");
+      }
+    } catch {
+      statusMap = {};
+    }
+
     const rejectedPersonnel: Array<{
       nama: string;
       nip: string;
@@ -51,6 +64,21 @@ export async function POST(request: Request) {
     }> = [];
 
     for (const p of selectedPppkList) {
+      const pRecord = p as Record<string, any>;
+      const currentStatus =
+        pRecord.status_pegawai || statusMap[p.id]?.status_pegawai || "aktif";
+
+      if (currentStatus !== "aktif") {
+        rejectedPersonnel.push({
+          nama: p.nama,
+          nip: p.nip,
+          currentAge: null,
+          projectedAge: null,
+          reason: `Pegawai berstatus TIDAK AKTIF (${currentStatus.toUpperCase()})`,
+        });
+        continue;
+      }
+
       const birthDate = getBirthDateFromNip(p.nip, p.tanggal_lahir);
       const currentAge = calculateAge(birthDate);
       const projectedAge =

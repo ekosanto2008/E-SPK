@@ -1,12 +1,14 @@
 "use client";
 
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
   TableBody,
   TableCell,
   TableRow,
 } from "@/components/ui/table";
+import { GearIcon } from "@/icons";
 import type { PppkRecord } from "./types";
 import {
   calculateAge,
@@ -21,18 +23,20 @@ interface PppkTableRowsProps {
   records: PppkRecord[];
   selectedIds: string[];
   onToggleSelect: (id: string) => void;
+  onEditStatus?: (pppk: PppkRecord) => void;
 }
 
 export default function PppkTableRows({
   records,
   selectedIds,
   onToggleSelect,
+  onEditStatus,
 }: PppkTableRowsProps) {
   if (records.length === 0) {
     return (
       <TableBody>
         <TableRow>
-          <TableCell colSpan={7} className="text-center py-8 text-gray-400">
+          <TableCell colSpan={8} className="text-center py-8 text-gray-400">
             Tidak ada data PPPK yang ditemukan.
           </TableCell>
         </TableRow>
@@ -130,6 +134,20 @@ export default function PppkTableRows({
               <Badge variant="light" color={row.profil_lengkap ? "success" : "gray"}>
                 {row.profil_lengkap ? "Lengkap" : "Belum"}
               </Badge>
+            </TableCell>
+
+            {/* Aksi Ubah Status */}
+            <TableCell className="text-center">
+              <Button
+                size="sm"
+                variant="ghost"
+                className="h-7 text-xs text-gray-500 hover:text-brand-600 hover:bg-brand-50 dark:hover:bg-brand-950/30"
+                onClick={() => onEditStatus?.(row)}
+                title="Ubah Status Kepegawaian (Pensiun / Resign / Meninggal)"
+              >
+                <GearIcon className="size-3.5 me-1" />
+                Status
+              </Button>
             </TableCell>
           </TableRow>
         );

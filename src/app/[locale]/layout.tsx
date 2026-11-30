@@ -1,3 +1,4 @@
+import TopProgressBar from "@/components/common/top-progress-bar";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { ThemeProvider } from "@/context/theme-context";
 import { isRtl } from "@/i18n/languages";
@@ -9,6 +10,7 @@ import { NextIntlClientProvider } from "next-intl";
 import { setRequestLocale } from "next-intl/server";
 import { Outfit } from "next/font/google";
 import { notFound } from "next/navigation";
+import { Suspense } from "react";
 import "simplebar-react/dist/simplebar.min.css";
 import "swiper/css/bundle";
 import "../globals.css";
@@ -43,6 +45,9 @@ export default async function RootLayout({
       <body
         className={cn("relative isolate dark:bg-gray-900", outfit.className)}
       >
+        <Suspense fallback={null}>
+          <TopProgressBar />
+        </Suspense>
         <NextIntlClientProvider>
           <ThemeProvider>
             <DirectionProvider direction={rtl ? "rtl" : "ltr"}>

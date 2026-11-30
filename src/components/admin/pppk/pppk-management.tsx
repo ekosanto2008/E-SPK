@@ -13,6 +13,7 @@ import { FileIcon, SearchIcon, UploadIcon } from "@/icons";
 import { Link } from "@/i18n/navigation";
 import { useMemo, useState } from "react";
 import BatchGenerateDialog from "./batch-generate-dialog";
+import EditStatusModal from "./edit-status-modal";
 import ImportDialog from "./import-dialog";
 import PppkTableRows from "./pppk-table-rows";
 import SummaryCards from "./summary-cards";
@@ -21,6 +22,7 @@ import {
   calculateAge,
   getBirthDateFromNip,
   getKontrakStatus,
+  isPegawaiNonAktif,
   BATAS_USIA_PENSIUN,
 } from "./utils";
 
@@ -36,31 +38,31 @@ export default function PppkManagement({
   initialRecords,
   onRefresh,
 }: PppkManagementProps) {
-  // Pisahkan pegawai aktif (belum pensiun) dan pegawai pensiun (>= 58 tahun)
-  const { activeRecords, retiredRecords } = useMemo(() => {
+  // Pisahkan pegawai aktif dan pegawai tidak aktif (pensiun, resign, atau meninggal)
+  const { activeRecords, nonAktifRecords } = useMemo(() => {
     const active: PppkRecord[] = [];
-    const retired: PppkRecord[] = [];
+    const nonAktif: PppkRecord[] = [];
 
     initialRecords.forEach((r) => {
-      const birthDate = getBirthDateFromNip(r.nip, r.tanggal_lahir);
-      const age = calculateAge(birthDate);
-      if (age !== null && age >= BATAS_USIA_PENSIUN) {
-        retired.push(r);
+      if (isPegawaiNonAktif(r)) {
+        nonAktif.push(r);
       } else {
         active.push(r);
       }
     });
 
-    return { activeRecords: active, retiredRecords: retired };
+    return { activeRecords: active, nonAktifRecords: nonAktif };
   }, [initialRecords]);
 
-  // Halaman ini HANYA menampilkan pegawai aktif / belum pensiun agar pegawai pensiun tidak ikut tercentang
+  // Halaman ini HANYA menampilkan pegawai aktif / belum pensiun agar pegawai non-aktif tidak ikut tercentang
   const [records, setRecords] = useState<PppkRecord[]>(activeRecords);
   const [search, setSearch] = useState("");
   const [filterOption, setFilterOption] = useState<string>("all");
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [isImportOpen, setIsImportOpen] = useState(false);
   const [isBatchOpen, setIsBatchOpen] = useState(false);
+  const [editingPppk, setEditingPppk] = useState<PppkRecord | null>(null);
+  const [isEditStatusOpen, setIsEditStatusOpen] = useState(false);
 
   // Sorting state (default: umur desc jika ingin mendahulukan yang tertua/mendekati pensiun)
   const [sortField, setSortField] = useState<SortField>(null);
@@ -226,28 +228,28 @@ export default function PppkManagement({
         aktif={stats.aktif}
       />
 
-      {/* Banner informasi jika ada pegawai yang sudah pensiun dan dialihkan ke menu Pegawai Pensiun */}
-      {retiredRecords.length > 0 && (
+      {/* Banner informasi jika ada pegawai yang tidak aktif (pensiun, resign, meninggal) dan dialihkan ke menu PPPK Tidak Aktif */}
+      {nonAktifRecords.length > 0 && (
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl border border-blue-200 bg-blue-50/80 p-4 text-blue-900 dark:border-blue-900/40 dark:bg-blue-950/20 dark:text-blue-200">
           <div className="flex items-center gap-2.5">
             <span className="text-xl">ℹ️</span>
             <div>
               <p className="text-sm font-semibold">
-                Pegawai Pensiun Terpisah ({retiredRecords.length} Personel)
+                PPPK Tidak Aktif Terpisah ({nonAktifRecords.length} Personel)
               </p>
               <p className="text-xs text-blue-800/80 dark:text-blue-300/80">
-                Terdapat <strong>{retiredRecords.length} pegawai</strong> yang telah mencapai Batas Usia Pensiun (≥ 58 tahun). Untuk mencegah kesalahan pemilihan SPK, pegawai pensiun otomatis dipisahkan dari daftar aktif.
+                Terdapat <strong>{nonAktifRecords.length} personel</strong> dengan status Pensiun, Resign, atau Meninggal. Untuk mencegah kesalahan pemilihan SPK, pegawai tidak aktif otomatis dipisahkan dari daftar aktif.
               </p>
             </div>
           </div>
 
-          <Link href="/admin/pensiun">
+          <Link href="/admin/pppk-nonaktif">
             <Button
               size="sm"
               variant="outline"
               className="shrink-0 text-xs h-8 bg-white dark:bg-gray-800 border-blue-300 dark:border-blue-700 text-blue-800 dark:text-blue-300 hover:bg-blue-50"
             >
-              Buka Menu Pegawai Pensiun ➔
+              Buka Menu PPPK Tidak Aktif ➔
             </Button>
           </Link>
         </div>
@@ -412,12 +414,17 @@ export default function PppkManagement({
 
                 <TableCell className="font-semibold">Status SPK</TableCell>
                 <TableCell className="font-semibold">Profil</TableCell>
+                <TableCell className="font-semibold text-center">Status</TableCell>
               </TableRow>
             </TableHeader>
             <PppkTableRows
               records={filteredAndSorted}
               selectedIds={selectedIds}
               onToggleSelect={handleToggleSelect}
+              onEditStatus={(p) => {
+                setEditingPppk(p);
+                setIsEditStatusOpen(true);
+              }}
             />
           </Table>
         </div>
@@ -439,6 +446,13 @@ export default function PppkManagement({
           setSelectedIds([]);
           onRefresh();
         }}
+      />
+
+      <EditStatusModal
+        open={isEditStatusOpen}
+        onOpenChange={setIsEditStatusOpen}
+        pppk={editingPppk}
+        onSuccess={onRefresh}
       />
     </div>
   );

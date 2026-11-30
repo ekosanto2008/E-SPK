@@ -893,3 +893,19 @@ pre[class*="language-"].line-numbers {
     background-color: transparent!important;
   }
 }
+
+@keyframes progress-flow {
+  0% {
+    left: -50%;
+  }
+  50% {
+    left: 25%;
+  }
+  100% {
+    left: 100%;
+  }
+}
+
+.animate-progress-flow {
+  animation: progress-flow 1.6s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}

@@ -74,6 +74,72 @@ export function getPensionDate(
 }
 
 /**
+ * Cek apakah seorang personel berstatus Tidak Aktif (Pensiun / Resign / Meninggal).
+ * Mengembalikan true jika status_pegawai eksplisit pensiun/resign/meninggal ATAU jika usianya >= 58 tahun.
+ */
+export function isPegawaiNonAktif(pppk: {
+  status_pegawai?: string | null;
+  nip: string;
+  tanggal_lahir?: string | null;
+}): boolean {
+  if (
+    pppk.status_pegawai === "pensiun" ||
+    pppk.status_pegawai === "resign" ||
+    pppk.status_pegawai === "meninggal"
+  ) {
+    return true;
+  }
+  const birthDate = getBirthDateFromNip(pppk.nip, pppk.tanggal_lahir);
+  const age = calculateAge(birthDate);
+  if (age !== null && age >= BATAS_USIA_PENSIUN) {
+    return true;
+  }
+  return false;
+}
+
+/**
+ * Dapatkan informasi badge status kepegawaian (Aktif, Pensiun, Resign, Meninggal).
+ */
+export function getPegawaiStatusBadge(pppk: {
+  status_pegawai?: string | null;
+  nip: string;
+  tanggal_lahir?: string | null;
+}): {
+  status: "aktif" | "pensiun" | "resign" | "meninggal";
+  label: string;
+  badgeClass: string;
+} {
+  if (pppk.status_pegawai === "resign") {
+    return {
+      status: "resign",
+      label: "Resign",
+      badgeClass: "bg-orange-50 text-orange-700 border-orange-300 dark:bg-orange-950/40 dark:text-orange-300",
+    };
+  }
+  if (pppk.status_pegawai === "meninggal") {
+    return {
+      status: "meninggal",
+      label: "Meninggal",
+      badgeClass: "bg-gray-100 text-gray-800 border-gray-400 dark:bg-gray-800 dark:text-gray-300",
+    };
+  }
+  const birthDate = getBirthDateFromNip(pppk.nip, pppk.tanggal_lahir);
+  const age = calculateAge(birthDate);
+  if (pppk.status_pegawai === "pensiun" || (age !== null && age >= BATAS_USIA_PENSIUN)) {
+    return {
+      status: "pensiun",
+      label: `Pensiun (${age ?? 58} Th)`,
+      badgeClass: "bg-red-50 text-red-700 border-red-300 dark:bg-red-950/40 dark:text-red-400",
+    };
+  }
+  return {
+    status: "aktif",
+    label: "Aktif",
+    badgeClass: "bg-emerald-50 text-emerald-700 border-emerald-300 dark:bg-emerald-950/40 dark:text-emerald-400",
+  };
+}
+
+/**
  * Evaluasi status pensiun personel berdasarkan umur saat ini dan proyeksi umur di akhir kontrak.
  */
 export function getPensionStatus(

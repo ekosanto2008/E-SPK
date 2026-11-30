@@ -1,9 +1,9 @@
 "use client";
 
+import GradientLoader from "@/components/common/gradient-loader";
 import PageBreadcrumb from "@/components/common/page-breadcrumb";
 import PppkManagement from "@/components/admin/pppk/pppk-management";
 import type { PppkRecord } from "@/components/admin/pppk/types";
-import { supabase } from "@/lib/supabase/client";
 import { useEffect, useState } from "react";
 
 export default function AdminPppkPage() {
@@ -32,9 +32,7 @@ export default function AdminPppkPage() {
     <div>
       <PageBreadcrumb pageTitle="Data PPPK & Kontrak SPK" />
       {loading ? (
-        <div className="flex h-40 items-center justify-center text-sm text-gray-500">
-          Memuat data PPPK...
-        </div>
+        <GradientLoader text="Memuat data PPPK aktif..." className="py-24" />
       ) : (
         <PppkManagement initialRecords={records} onRefresh={fetchRecords} />
       )}
