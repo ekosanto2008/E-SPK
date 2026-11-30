@@ -189,6 +189,10 @@ export default function PppkManagement({
     setSelectedIds(nonActiveIds);
   };
 
+  const handleExcludePppks = (idsToExclude: string[]) => {
+    setSelectedIds((prev) => prev.filter((id) => !idsToExclude.includes(id)));
+  };
+
   // Render sort icon helper
   const renderSortIndicator = (field: SortField) => {
     if (sortField !== field) {
@@ -392,6 +396,8 @@ export default function PppkManagement({
         open={isBatchOpen}
         onOpenChange={setIsBatchOpen}
         selectedPppks={selectedPppkObjects}
+        onExcludePppk={handleToggleSelect}
+        onExcludePppks={handleExcludePppks}
         onSuccess={() => {
           setSelectedIds([]);
           onRefresh();

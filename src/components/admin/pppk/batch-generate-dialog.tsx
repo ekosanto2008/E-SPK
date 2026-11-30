@@ -22,6 +22,7 @@ import {
   formatBirthDateShort,
   getBirthDateFromNip,
   getKontrakStatus,
+  getPensionDate,
 } from "./utils";
 
 interface BatchGenerateDialogProps {
@@ -29,6 +30,8 @@ interface BatchGenerateDialogProps {
   onOpenChange: (open: boolean) => void;
   selectedPppks: PppkRecord[];
   onSuccess: () => void;
+  onExcludePppk?: (id: string) => void;
+  onExcludePppks?: (ids: string[]) => void;
 }
 
 export default function BatchGenerateDialog({
@@ -36,6 +39,8 @@ export default function BatchGenerateDialog({
   onOpenChange,
   selectedPppks,
   onSuccess,
+  onExcludePppk,
+  onExcludePppks,
 }: BatchGenerateDialogProps) {
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -91,31 +96,40 @@ export default function BatchGenerateDialog({
         birthDate && endContractDate && !isNaN(endContractDate.getTime())
           ? calculateAge(birthDate, endContractDate)
           : null;
+      const pensionDate = getPensionDate(birthDate, BATAS_USIA_PENSIUN);
 
       const isAlreadyPension = currentAge !== null && currentAge >= BATAS_USIA_PENSIUN;
-      const isNearingPension = currentAge !== null && currentAge === BATAS_USIA_PENSIUN - 1;
       const willExceedInContract =
         !isAlreadyPension &&
         projectedAge !== null &&
         projectedAge >= BATAS_USIA_PENSIUN;
+
+      const isRejected = isAlreadyPension || willExceedInContract;
+      const isNearingPension =
+        !isRejected && currentAge !== null && currentAge === BATAS_USIA_PENSIUN - 1;
 
       return {
         pppk: p,
         birthDate,
         currentAge,
         projectedAge,
+        pensionDate,
         isAlreadyPension,
-        isNearingPension,
         willExceedInContract,
-        needsAttention: isAlreadyPension || isNearingPension || willExceedInContract,
+        isRejected,
+        isNearingPension,
       };
     });
 
-    const affected = items.filter((i) => i.needsAttention);
+    const rejected = items.filter((i) => i.isRejected);
+    const nearing = items.filter((i) => i.isNearingPension);
+
     return {
       items,
-      affected,
-      hasIssues: affected.length > 0,
+      rejected,
+      nearing,
+      hasRejected: rejected.length > 0,
+      hasNearing: nearing.length > 0,
     };
   }, [selectedPppks, form.masa_kerja_selesai]);
 
@@ -146,6 +160,20 @@ export default function BatchGenerateDialog({
       !form.kepmenhan_tanggal
     ) {
       setErrorMsg("Semua kolom bertanda bintang (*) wajib diisi.");
+      return;
+    }
+
+    // Validasi Mutlak: Sistem menolak jika ada personel yang masa perpanjangannya melebihi Batas Usia Pensiun
+    if (pensionAudit.hasRejected) {
+      const detailInfo = pensionAudit.rejected
+        .map(
+          (r) =>
+            `${r.pppk.nama} (Umur saat ini: ${r.currentAge} th ➔ Proyeksi: ${r.projectedAge} th)`
+        )
+        .join("; ");
+      setErrorMsg(
+        `Sistem Menolak: Perpanjangan SPK tidak dapat diproses karena ${pensionAudit.rejected.length} personel akan melampaui Batas Usia Pensiun (${BATAS_USIA_PENSIUN} tahun): ${detailInfo}. Harap sesuaikan Tanggal Selesai Kontrak atau keluarkan personel tersebut dari pilihan.`
+      );
       return;
     }
 
@@ -244,68 +272,101 @@ export default function BatchGenerateDialog({
               </div>
             )}
 
-            {/* Validasi Batas Usia Pensiun (BUP 58 Tahun) */}
-            {pensionAudit.hasIssues && (
-              <div className="rounded-2xl border-2 border-amber-300 bg-amber-50/90 p-4 dark:border-amber-700/60 dark:bg-amber-950/20 space-y-3">
-                <div className="flex items-start gap-2.5">
-                  <span className="text-xl shrink-0">⚠️</span>
-                  <div>
-                    <h4 className="text-sm font-bold text-amber-900 dark:text-amber-200">
-                      Validasi Batas Usia Pensiun (BUP {BATAS_USIA_PENSIUN} Tahun)
-                    </h4>
-                    <p className="text-xs text-amber-800 dark:text-amber-300 mt-0.5">
-                      Sistem mendeteksi <strong>{pensionAudit.affected.length} personel</strong> yang mendekati atau melampaui usia pensiun (dihitung berdasarkan tanggal lahir pada NIP):
-                    </p>
+            {/* Validasi Mutlak Batas Usia Pensiun: Sistem Menolak jika Melebihi BUP 58 Tahun */}
+            {pensionAudit.hasRejected && (
+              <div className="rounded-2xl border-2 border-red-500 bg-red-50/95 p-4 dark:border-red-600 dark:bg-red-950/30 space-y-3">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="flex items-start gap-2.5">
+                    <span className="text-2xl shrink-0">⛔</span>
+                    <div>
+                      <h4 className="text-sm font-bold text-red-950 dark:text-red-200">
+                        Sistem Menolak: Perpanjangan Kontrak Melebihi Batas Usia Pensiun ({BATAS_USIA_PENSIUN} Tahun)
+                      </h4>
+                      <p className="text-xs text-red-800 dark:text-red-300 mt-1 leading-relaxed">
+                        Sesuai peraturan, PPPK <strong>tidak dapat diperpanjang</strong> jika masa kontrak barunya mencapai atau melampaui usia pensiun (58 tahun). Sistem mendeteksi <strong>{pensionAudit.rejected.length} personel</strong> yang melewati batas usia pensiun.
+                      </p>
+                    </div>
                   </div>
+
+                  {onExcludePppks && pensionAudit.rejected.length > 1 && (
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      className="border-red-300 text-red-700 hover:bg-red-100 dark:border-red-800 dark:text-red-300 text-xs shrink-0"
+                      onClick={() => onExcludePppks(pensionAudit.rejected.map((r) => r.pppk.id))}
+                    >
+                      Keluarkan Semua ({pensionAudit.rejected.length})
+                    </Button>
+                  )}
                 </div>
 
-                {/* Daftar PPPK yang Terkena Validasi Pensiun */}
-                <div className="max-h-48 overflow-y-auto rounded-xl border border-amber-200 bg-white/95 dark:border-amber-900/50 dark:bg-gray-900/90 divide-y divide-amber-100 dark:divide-gray-800">
-                  {pensionAudit.affected.map((item) => (
-                    <div key={item.pppk.id} className="p-2.5 text-xs flex items-center justify-between gap-2">
+                {/* Daftar PPPK yang Ditolak karena Melebihi BUP */}
+                <div className="max-h-52 overflow-y-auto rounded-xl border border-red-200 bg-white dark:border-red-900/50 dark:bg-gray-900 divide-y divide-red-100 dark:divide-gray-800">
+                  {pensionAudit.rejected.map((item) => (
+                    <div key={item.pppk.id} className="p-3 text-xs flex items-center justify-between gap-3">
                       <div>
                         <div className="flex items-center gap-1.5 flex-wrap">
-                          <span className="font-semibold text-gray-900 dark:text-white">
+                          <span className="font-bold text-gray-900 dark:text-white">
                             {item.pppk.nama}
                           </span>
                           <span className="font-mono text-[11px] text-gray-500">
                             (NIP: {item.pppk.nip})
                           </span>
                         </div>
-                        <p className="text-[11px] text-gray-500 mt-0.5">
+                        <p className="text-[11px] text-gray-600 dark:text-gray-400 mt-1">
                           Lahir: {formatBirthDateShort(item.birthDate)} &bull; Umur sekarang:{" "}
-                          <strong className="text-gray-800 dark:text-gray-200">
-                            {item.currentAge} tahun
-                          </strong>
-                          {item.projectedAge !== null && item.projectedAge !== item.currentAge && (
+                          <strong>{item.currentAge} tahun</strong>
+                          {item.projectedAge !== null && (
                             <span>
                               {" "}➔ Di akhir kontrak:{" "}
-                              <strong className={item.projectedAge >= BATAS_USIA_PENSIUN ? "text-red-600 font-bold" : ""}>
-                                {item.projectedAge} tahun
+                              <strong className="text-red-600 font-bold">
+                                {item.projectedAge} tahun (Melebihi BUP)
                               </strong>
                             </span>
                           )}
                         </p>
+                        {item.pensionDate && (
+                          <p className="text-[11px] text-red-700 dark:text-red-400 mt-0.5 font-medium">
+                            ⚠️ Batas maksimal tanggal kontrak yang diizinkan: s.d.{" "}
+                            <u>{formatIndonesianDate(item.pensionDate.toISOString().split("T")[0])}</u> (genap 58 tahun)
+                          </p>
+                        )}
                       </div>
 
-                      <div className="shrink-0 text-end">
-                        {item.isAlreadyPension ? (
-                          <span className="inline-flex rounded-full bg-red-100 text-red-800 border border-red-300 px-2 py-0.5 text-[10px] font-bold">
-                            Sudah BUP ({item.currentAge} Th)
-                          </span>
-                        ) : item.isNearingPension ? (
-                          <span className="inline-flex rounded-full bg-amber-100 text-amber-800 border border-amber-300 px-2 py-0.5 text-[10px] font-bold">
-                            Mendekati BUP (57 Th)
-                          </span>
-                        ) : (
-                          <span className="inline-flex rounded-full bg-purple-100 text-purple-800 border border-purple-300 px-2 py-0.5 text-[10px] font-bold">
-                            Lewat BUP di Kontrak
-                          </span>
+                      <div className="shrink-0 flex items-center gap-2">
+                        <span className="inline-flex rounded-full bg-red-100 text-red-800 border border-red-300 px-2.5 py-0.5 text-[10px] font-bold">
+                          {item.isAlreadyPension ? "Sudah BUP" : "Lewat BUP di Kontrak"}
+                        </span>
+                        {onExcludePppk && (
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="ghost"
+                            className="h-7 text-xs text-red-600 hover:text-red-800 hover:bg-red-50 dark:text-red-400"
+                            onClick={() => onExcludePppk(item.pppk.id)}
+                            title="Keluarkan personel ini dari batch SPK"
+                          >
+                            Keluarkan
+                          </Button>
                         )}
                       </div>
                     </div>
                   ))}
                 </div>
+              </div>
+            )}
+
+            {/* Peringatan Informatif: Personel Mendekati Pensiun (57 Tahun) tapi Masih dalam Batas */}
+            {pensionAudit.hasNearing && !pensionAudit.hasRejected && (
+              <div className="rounded-2xl border border-amber-300 bg-amber-50/80 p-3.5 text-xs text-amber-900 dark:border-amber-800 dark:bg-amber-950/20 dark:text-amber-200">
+                <div className="flex items-center gap-2 font-semibold">
+                  <span>🟡</span>
+                  <span>Perhatian: {pensionAudit.nearing.length} Personel Mendekati Batas Usia Pensiun (57 Tahun)</span>
+                </div>
+                <p className="text-[11px] text-amber-800 dark:text-amber-300 mt-1">
+                  Masa kontrak yang diatur berakhir sebelum usia 58 tahun sehingga perpanjangan masih diperbolehkan.
+                </p>
               </div>
             )}
 
@@ -404,12 +465,24 @@ export default function BatchGenerateDialog({
             </div>
           </div>
 
-          <DialogFooter>
+          <DialogFooter className="gap-2">
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
               Batal
             </Button>
-            <Button type="submit" disabled={loading}>
-              {loading ? "Memproses..." : "Simpan & Buat SPK"}
+            <Button
+              type="submit"
+              disabled={loading || selectedPppks.length === 0 || pensionAudit.hasRejected}
+              className={
+                pensionAudit.hasRejected
+                  ? "bg-red-600 hover:bg-red-700 text-white cursor-not-allowed opacity-90 font-semibold"
+                  : ""
+              }
+            >
+              {loading
+                ? "Memproses..."
+                : pensionAudit.hasRejected
+                  ? `⛔ Ditolak (${pensionAudit.rejected.length} Melebihi Pensiun)`
+                  : `Simpan & Buat SPK (${selectedPppks.length})`}
             </Button>
           </DialogFooter>
         </form>

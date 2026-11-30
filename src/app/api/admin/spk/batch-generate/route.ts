@@ -1,3 +1,4 @@
+import { BATAS_USIA_PENSIUN, calculateAge, getBirthDateFromNip } from "@/components/admin/pppk/utils";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { NextResponse } from "next/server";
 
@@ -27,7 +28,71 @@ export async function POST(request: Request) {
 
     const supabaseAdmin = createAdminClient();
 
-    // 1. Ambil setting SPK aktif
+    // 1. Ambil data seluruh PPPK terpilih dan validasi Batas Usia Pensiun (BUP 58 Tahun)
+    const { data: selectedPppkList, error: pppkErr } = await supabaseAdmin
+      .from("pppk")
+      .select("id, nama, nip, tanggal_lahir")
+      .in("id", pppk_ids);
+
+    if (pppkErr || !selectedPppkList?.length) {
+      return NextResponse.json(
+        { error: "Data personel PPPK terpilih tidak ditemukan" },
+        { status: 400 }
+      );
+    }
+
+    const endContractDate = new Date(masa_kerja_selesai);
+    const rejectedPersonnel: Array<{
+      nama: string;
+      nip: string;
+      currentAge: number | null;
+      projectedAge: number | null;
+      reason: string;
+    }> = [];
+
+    for (const p of selectedPppkList) {
+      const birthDate = getBirthDateFromNip(p.nip, p.tanggal_lahir);
+      const currentAge = calculateAge(birthDate);
+      const projectedAge =
+        birthDate && !isNaN(endContractDate.getTime())
+          ? calculateAge(birthDate, endContractDate)
+          : null;
+
+      if (currentAge !== null && currentAge >= BATAS_USIA_PENSIUN) {
+        rejectedPersonnel.push({
+          nama: p.nama,
+          nip: p.nip,
+          currentAge,
+          projectedAge,
+          reason: `Sudah mencapai/melebihi batas usia pensiun (${currentAge} tahun >= ${BATAS_USIA_PENSIUN} tahun)`,
+        });
+      } else if (projectedAge !== null && projectedAge >= BATAS_USIA_PENSIUN) {
+        rejectedPersonnel.push({
+          nama: p.nama,
+          nip: p.nip,
+          currentAge,
+          projectedAge,
+          reason: `Masa perpanjangan kontrak berakhir saat/setelah mencapai usia pensiun (akan berusia ${projectedAge} tahun pada ${masa_kerja_selesai}, batas pensiun: ${BATAS_USIA_PENSIUN} tahun)`,
+        });
+      }
+    }
+
+    if (rejectedPersonnel.length > 0) {
+      const detailInfo = rejectedPersonnel
+        .map(
+          (r) =>
+            `${r.nama} (NIP: ${r.nip}, Umur saat ini: ${r.currentAge} th ➔ Proyeksi di akhir kontrak: ${r.projectedAge} th)`
+        )
+        .join("; ");
+      return NextResponse.json(
+        {
+          error: `Sistem Menolak: Perpanjangan SPK tidak dapat diterbitkan karena ${rejectedPersonnel.length} personel akan melampaui Batas Usia Pensiun (${BATAS_USIA_PENSIUN} tahun): ${detailInfo}. Silakan sesuaikan tanggal akhir kontrak atau kecualikan personel tersebut.`,
+        },
+        { status: 400 }
+      );
+    }
+
+    // 2. Ambil setting SPK aktif
     const { data: setting, error: setErr } = await supabaseAdmin
       .from("spk_settings")
       .select("*")

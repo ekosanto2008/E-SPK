@@ -52,12 +52,25 @@ export function calculateAge(
  * Format tanggal lahir singkat untuk display (contoh: "21 Jan 1969").
  */
 export function formatBirthDateShort(date: Date | null): string {
-  if (!date) return "-";
+  if (!date || isNaN(date.getTime())) return "-";
   const months = [
     "Jan", "Feb", "Mar", "Apr", "Mei", "Jun",
     "Jul", "Agu", "Sep", "Okt", "Nov", "Des"
   ];
   return `${date.getDate()} ${months[date.getMonth()]} ${date.getFullYear()}`;
+}
+
+/**
+ * Dapatkan tanggal tepat personel mencapai Batas Usia Pensiun (BUP 58 Tahun).
+ */
+export function getPensionDate(
+  birthDate: Date | null,
+  retirementAge: number = BATAS_USIA_PENSIUN
+): Date | null {
+  if (!birthDate || isNaN(birthDate.getTime())) return null;
+  const pDate = new Date(birthDate.getTime());
+  pDate.setFullYear(pDate.getFullYear() + retirementAge);
+  return pDate;
 }
 
 /**
