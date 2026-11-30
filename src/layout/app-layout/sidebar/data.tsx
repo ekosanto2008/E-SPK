@@ -1,4 +1,5 @@
 import {
+  ArchiveIcon,
   DocIcon,
   FileIcon,
   GearIcon,
@@ -23,6 +24,12 @@ export const adminNavItems: NavItem[] = [
     icon: <UsersIcon className="size-6" />,
     name: "Data PPPK & Kontrak",
     path: "/admin/pppk",
+  },
+  {
+    key: "admin-pensiun",
+    icon: <ArchiveIcon className="size-6" />,
+    name: "Pegawai Pensiun",
+    path: "/admin/pensiun",
   },
   {
     key: "admin-spk",

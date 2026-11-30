@@ -10,6 +10,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { FileIcon, SearchIcon, UploadIcon } from "@/icons";
+import { Link } from "@/i18n/navigation";
 import { useMemo, useState } from "react";
 import BatchGenerateDialog from "./batch-generate-dialog";
 import ImportDialog from "./import-dialog";
@@ -35,7 +36,26 @@ export default function PppkManagement({
   initialRecords,
   onRefresh,
 }: PppkManagementProps) {
-  const [records, setRecords] = useState<PppkRecord[]>(initialRecords);
+  // Pisahkan pegawai aktif (belum pensiun) dan pegawai pensiun (>= 58 tahun)
+  const { activeRecords, retiredRecords } = useMemo(() => {
+    const active: PppkRecord[] = [];
+    const retired: PppkRecord[] = [];
+
+    initialRecords.forEach((r) => {
+      const birthDate = getBirthDateFromNip(r.nip, r.tanggal_lahir);
+      const age = calculateAge(birthDate);
+      if (age !== null && age >= BATAS_USIA_PENSIUN) {
+        retired.push(r);
+      } else {
+        active.push(r);
+      }
+    });
+
+    return { activeRecords: active, retiredRecords: retired };
+  }, [initialRecords]);
+
+  // Halaman ini HANYA menampilkan pegawai aktif / belum pensiun agar pegawai pensiun tidak ikut tercentang
+  const [records, setRecords] = useState<PppkRecord[]>(activeRecords);
   const [search, setSearch] = useState("");
   const [filterOption, setFilterOption] = useState<string>("all");
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
@@ -48,8 +68,8 @@ export default function PppkManagement({
 
   // Sinkronkan records jika initialRecords berubah dari fetch parent
   useMemo(() => {
-    setRecords(initialRecords);
-  }, [initialRecords]);
+    setRecords(activeRecords);
+  }, [activeRecords]);
 
   // Handle klik header kolom untuk sorting
   const handleSort = (field: SortField) => {
@@ -92,14 +112,6 @@ export default function PppkManagement({
       if (filterOption === "mendekati_pensiun") {
         // Usia 57 tahun (1 tahun menuju 58)
         return age !== null && age === BATAS_USIA_PENSIUN - 1;
-      }
-      if (filterOption === "capai_pensiun") {
-        // Usia >= 58 tahun
-        return age !== null && age >= BATAS_USIA_PENSIUN;
-      }
-      if (filterOption === "semua_pensiun") {
-        // Usia >= 57 tahun (mendekati atau sudah pensiun)
-        return age !== null && age >= BATAS_USIA_PENSIUN - 1;
       }
 
       return true;
@@ -152,7 +164,7 @@ export default function PppkManagement({
 
       const birthDate = getBirthDateFromNip(r.nip, r.tanggal_lahir);
       const age = calculateAge(birthDate);
-      if (age !== null && age >= BATAS_USIA_PENSIUN - 1) {
+      if (age !== null && age === BATAS_USIA_PENSIUN - 1) {
         nearingPension++;
       }
     });
@@ -214,6 +226,33 @@ export default function PppkManagement({
         aktif={stats.aktif}
       />
 
+      {/* Banner informasi jika ada pegawai yang sudah pensiun dan dialihkan ke menu Pegawai Pensiun */}
+      {retiredRecords.length > 0 && (
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl border border-blue-200 bg-blue-50/80 p-4 text-blue-900 dark:border-blue-900/40 dark:bg-blue-950/20 dark:text-blue-200">
+          <div className="flex items-center gap-2.5">
+            <span className="text-xl">ℹ️</span>
+            <div>
+              <p className="text-sm font-semibold">
+                Pegawai Pensiun Terpisah ({retiredRecords.length} Personel)
+              </p>
+              <p className="text-xs text-blue-800/80 dark:text-blue-300/80">
+                Terdapat <strong>{retiredRecords.length} pegawai</strong> yang telah mencapai Batas Usia Pensiun (≥ 58 tahun). Untuk mencegah kesalahan pemilihan SPK, pegawai pensiun otomatis dipisahkan dari daftar aktif.
+              </p>
+            </div>
+          </div>
+
+          <Link href="/admin/pensiun">
+            <Button
+              size="sm"
+              variant="outline"
+              className="shrink-0 text-xs h-8 bg-white dark:bg-gray-800 border-blue-300 dark:border-blue-700 text-blue-800 dark:text-blue-300 hover:bg-blue-50"
+            >
+              Buka Menu Pegawai Pensiun ➔
+            </Button>
+          </Link>
+        </div>
+      )}
+
       {/* Banner informasi jika ada personel mendekati batas usia pensiun */}
       {stats.nearingPension > 0 && (
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl border border-amber-200 bg-amber-50/80 p-4 text-amber-900 dark:border-amber-900/40 dark:bg-amber-500/10 dark:text-amber-300">
@@ -224,7 +263,7 @@ export default function PppkManagement({
                 Perhatian Batas Usia Pensiun (BUP {BATAS_USIA_PENSIUN} Tahun)
               </p>
               <p className="text-xs text-amber-800/80 dark:text-amber-300/80">
-                Terdapat <strong>{stats.nearingPension} personel PPPK</strong> yang telah mendekati usia pensiun (≥ 57 tahun). Pastikan masa perpanjangan kontrak disesuaikan sebelum membuat SPK baru.
+                Terdapat <strong>{stats.nearingPension} personel PPPK</strong> yang telah mendekati usia pensiun (57 tahun). Pastikan masa perpanjangan kontrak disesuaikan sebelum membuat SPK baru.
               </p>
             </div>
           </div>
@@ -233,13 +272,13 @@ export default function PppkManagement({
             size="sm"
             variant="outline"
             onClick={() => {
-              setFilterOption("semua_pensiun");
+              setFilterOption("mendekati_pensiun");
               setSortField("umur");
               setSortOrder("desc");
             }}
             className="shrink-0 text-xs h-8 bg-white dark:bg-gray-800 border-amber-300 dark:border-amber-700"
           >
-            Lihat Personel (≥ 57 Th)
+            Lihat Personel (57 Th)
           </Button>
         </div>
       )}
@@ -262,16 +301,14 @@ export default function PppkManagement({
               onChange={(e) => setFilterOption(e.target.value)}
               className="rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-700 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200"
             >
-              <option value="all">Semua Data PPPK</option>
+              <option value="all">Semua Pegawai Aktif</option>
               <optgroup label="Status Kontrak">
                 <option value="habis">🔴 Kontrak Habis</option>
                 <option value="segera">🟡 Habis &lt; 3 Bulan</option>
                 <option value="aktif">🟢 Masih Aktif</option>
               </optgroup>
-              <optgroup label="Status Batas Usia Pensiun (BUP 58 Th)">
-                <option value="semua_pensiun">⚠️ Mendekati &amp; Capai Pensiun (≥ 57 Th)</option>
+              <optgroup label="Status Batas Usia Pensiun">
                 <option value="mendekati_pensiun">🟡 Mendekati Pensiun (57 Th)</option>
-                <option value="capai_pensiun">⛔ Sudah Capai Pensiun (≥ 58 Th)</option>
               </optgroup>
             </select>
 
