@@ -57,7 +57,7 @@ export async function POST(request: Request) {
     statusMap[pppk_id] = {
       status_pegawai,
       catatan_status: catatan_status || null,
-      tanggal_status: tanggal_status || new Date().toISOString().split("T")[0],
+      tanggal_status: tanggal_status || null,
       updated_at: new Date().toISOString(),
     };
 

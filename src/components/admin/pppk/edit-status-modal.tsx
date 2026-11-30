@@ -11,7 +11,6 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Field, FieldLabel } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
 import { useEffect, useState } from "react";
 import type { PegawaiStatus, PppkRecord } from "./types";
 import { getPegawaiStatusBadge } from "./utils";
@@ -30,10 +29,6 @@ export default function EditStatusModal({
   onSuccess,
 }: EditStatusModalProps) {
   const [status, setStatus] = useState<PegawaiStatus>("aktif");
-  const [tanggalStatus, setTanggalStatus] = useState(
-    new Date().toISOString().split("T")[0]
-  );
-  const [catatan, setCatatan] = useState("");
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
@@ -41,10 +36,6 @@ export default function EditStatusModal({
     if (open && pppk) {
       const currentBadge = getPegawaiStatusBadge(pppk);
       setStatus(currentBadge.status);
-      setTanggalStatus(
-        pppk.tanggal_status || new Date().toISOString().split("T")[0]
-      );
-      setCatatan(pppk.catatan_status || "");
       setErrorMsg(null);
     }
   }, [open, pppk]);
@@ -63,8 +54,6 @@ export default function EditStatusModal({
         body: JSON.stringify({
           pppk_id: pppk.id,
           status_pegawai: status,
-          tanggal_status: tanggalStatus,
-          catatan_status: catatan,
         }),
       });
 
@@ -88,7 +77,6 @@ export default function EditStatusModal({
         <form onSubmit={handleSubmit}>
           <DialogHeader>
             <div className="flex items-center gap-2">
-              <span className="text-xl">⚙️</span>
               <DialogTitle>Ubah Status Kepegawaian</DialogTitle>
             </div>
             <DialogDescription>
@@ -122,11 +110,10 @@ export default function EditStatusModal({
                 <button
                   type="button"
                   onClick={() => setStatus("aktif")}
-                  className={`rounded-xl border p-2.5 text-xs font-medium text-start transition cursor-pointer ${
-                    status === "aktif"
+                  className={`rounded-xl border p-2.5 text-xs font-medium text-start transition cursor-pointer ${status === "aktif"
                       ? "border-emerald-500 bg-emerald-50 text-emerald-950 dark:bg-emerald-950/40 dark:text-emerald-200 ring-2 ring-emerald-500/20 font-bold"
                       : "border-gray-200 dark:border-gray-800 hover:bg-gray-50 dark:hover:bg-gray-800/50"
-                  }`}
+                    }`}
                 >
                   <span className="block text-sm mb-0.5">🟢 Aktif</span>
                   <span className="text-[10px] text-gray-500 dark:text-gray-400 block font-normal">
@@ -137,11 +124,10 @@ export default function EditStatusModal({
                 <button
                   type="button"
                   onClick={() => setStatus("pensiun")}
-                  className={`rounded-xl border p-2.5 text-xs font-medium text-start transition cursor-pointer ${
-                    status === "pensiun"
+                  className={`rounded-xl border p-2.5 text-xs font-medium text-start transition cursor-pointer ${status === "pensiun"
                       ? "border-red-500 bg-red-50 text-red-950 dark:bg-red-950/40 dark:text-red-200 ring-2 ring-red-500/20 font-bold"
                       : "border-gray-200 dark:border-gray-800 hover:bg-gray-50 dark:hover:bg-gray-800/50"
-                  }`}
+                    }`}
                 >
                   <span className="block text-sm mb-0.5">⛔ Pensiun</span>
                   <span className="text-[10px] text-gray-500 dark:text-gray-400 block font-normal">
@@ -152,11 +138,10 @@ export default function EditStatusModal({
                 <button
                   type="button"
                   onClick={() => setStatus("resign")}
-                  className={`rounded-xl border p-2.5 text-xs font-medium text-start transition cursor-pointer ${
-                    status === "resign"
+                  className={`rounded-xl border p-2.5 text-xs font-medium text-start transition cursor-pointer ${status === "resign"
                       ? "border-orange-500 bg-orange-50 text-orange-950 dark:bg-orange-950/40 dark:text-orange-200 ring-2 ring-orange-500/20 font-bold"
                       : "border-gray-200 dark:border-gray-800 hover:bg-gray-50 dark:hover:bg-gray-800/50"
-                  }`}
+                    }`}
                 >
                   <span className="block text-sm mb-0.5">🟠 Resign</span>
                   <span className="text-[10px] text-gray-500 dark:text-gray-400 block font-normal">
@@ -167,11 +152,10 @@ export default function EditStatusModal({
                 <button
                   type="button"
                   onClick={() => setStatus("meninggal")}
-                  className={`rounded-xl border p-2.5 text-xs font-medium text-start transition cursor-pointer ${
-                    status === "meninggal"
+                  className={`rounded-xl border p-2.5 text-xs font-medium text-start transition cursor-pointer ${status === "meninggal"
                       ? "border-gray-600 bg-gray-100 text-gray-950 dark:bg-gray-800 dark:text-gray-100 ring-2 ring-gray-400/20 font-bold"
                       : "border-gray-200 dark:border-gray-800 hover:bg-gray-50 dark:hover:bg-gray-800/50"
-                  }`}
+                    }`}
                 >
                   <span className="block text-sm mb-0.5">⚫ Meninggal</span>
                   <span className="text-[10px] text-gray-500 dark:text-gray-400 block font-normal">
@@ -179,30 +163,6 @@ export default function EditStatusModal({
                   </span>
                 </button>
               </div>
-            </Field>
-
-            {/* Tanggal Penetapan Status */}
-            <Field>
-              <FieldLabel className="mb-1 block text-xs">
-                Tanggal Penetapan Status
-              </FieldLabel>
-              <Input
-                type="date"
-                value={tanggalStatus}
-                onChange={(e) => setTanggalStatus(e.target.value)}
-              />
-            </Field>
-
-            {/* Catatan / Keterangan */}
-            <Field>
-              <FieldLabel className="mb-1 block text-xs">
-                Keterangan / Nomor Surat SK (Opsional)
-              </FieldLabel>
-              <Input
-                placeholder="Contoh: SK Kadisminpersal No. KEP/12/X/2026"
-                value={catatan}
-                onChange={(e) => setCatatan(e.target.value)}
-              />
             </Field>
 
             {/* Info Efek Pemindahan */}

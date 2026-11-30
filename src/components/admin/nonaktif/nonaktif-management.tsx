@@ -22,7 +22,6 @@ import {
   getPegawaiStatusBadge,
   isPegawaiNonAktif,
 } from "@/components/admin/pppk/utils";
-import { formatIndonesianDate } from "@/utils/spk-date-formatter";
 import PensiunDetailModal from "@/components/admin/pensiun/pensiun-detail-modal";
 
 interface NonaktifManagementProps {
@@ -320,7 +319,6 @@ export default function NonaktifManagement({
                 >
                   Umur (NIP) {renderSortIndicator("umur")}
                 </TableCell>
-                <TableCell className="font-semibold">Keterangan / Tanggal</TableCell>
                 <TableCell className="font-semibold">Unit Kerja Terakhir</TableCell>
                 <TableCell className="font-semibold text-center">Aksi</TableCell>
               </TableRow>
@@ -328,7 +326,7 @@ export default function NonaktifManagement({
             <TableBody>
               {filteredAndSorted.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={8} className="text-center py-12 text-gray-400">
+                  <TableCell colSpan={7} className="text-center py-12 text-gray-400">
                     <div className="flex flex-col items-center justify-center space-y-2">
                       <span className="text-3xl">📁</span>
                       <p className="text-sm font-medium text-gray-600 dark:text-gray-300">
@@ -389,23 +387,6 @@ export default function NonaktifManagement({
                           <p className="text-[11px] text-gray-400">
                             Lahir: {formatBirthDateShort(birthDate)}
                           </p>
-                        </div>
-                      </TableCell>
-
-                      <TableCell>
-                        <div className="max-w-[180px]">
-                          {row.tanggal_status && (
-                            <span className="text-[11px] text-gray-500 dark:text-gray-400 block font-medium">
-                              Tgl: {formatIndonesianDate(row.tanggal_status)}
-                            </span>
-                          )}
-                          {row.catatan_status ? (
-                            <p className="text-[11px] text-gray-600 dark:text-gray-300 truncate" title={row.catatan_status}>
-                              {row.catatan_status}
-                            </p>
-                          ) : (
-                            <span className="text-[11px] text-gray-400 italic">-</span>
-                          )}
                         </div>
                       </TableCell>
 
