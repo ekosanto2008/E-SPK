@@ -51,8 +51,8 @@ export default function SpkDocumentViewer({
   const handlePrintFullDocument = async () => {
     setActivePage("all");
 
-    // Preload gambar tanda tangan Kadis agar pasti ter-load di memori sebelum dialog cetak terbuka
-    if (data.laksma.ttdUrl) {
+    // Preload gambar tanda tangan Kadis hanya jika SPK sudah final disahkan
+    if (isFinal && data.laksma.ttdUrl) {
       try {
         const preloadImg = new window.Image();
         preloadImg.src = data.laksma.ttdUrl;
@@ -81,8 +81,15 @@ export default function SpkDocumentViewer({
         // Jika sudah final, buat berkas pengesahan lengkap dengan TTD Kadis
         blob = await generateSignedPagePdfBlob(scanUrl, data.laksma.ttdUrl);
       } else {
-        // Jika belum final, buat lembar tanda tangan kosong untuk ditempel meterai
-        blob = await pdf(<SpkPrintSignatureDoc data={data} />).toBlob();
+        // Jika belum final, buat lembar tanda tangan bersih (tanpa TTD Kadis) untuk ditempel meterai oleh PPPK
+        const cleanData: SpkPrintProps = {
+          ...data,
+          laksma: {
+            ...data.laksma,
+            ttdUrl: isFinal ? data.laksma.ttdUrl : "",
+          },
+        };
+        blob = await pdf(<SpkPrintSignatureDoc data={cleanData} />).toBlob();
       }
 
       const url = URL.createObjectURL(blob);

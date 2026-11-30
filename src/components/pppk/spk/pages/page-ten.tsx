@@ -374,9 +374,9 @@ export default function SpkPageTen({
                   <p className="text-[11pt]">{laksmaJabatan},</p>
                 </div>
 
-                {/* Area Tanda Tangan Kadis: Selalu tampil jika ttdLaksmaUrl tersedia */}
+                {/* Area Tanda Tangan Kadis: Hanya tampil jika dokumen telah final disahkan (PPPK telah TTD & bermeterai lebih dahulu) */}
                 <div className="w-[67mm] max-w-full h-[38mm] flex items-center justify-center relative my-1">
-                  {ttdLaksmaUrl ? (
+                  {isLaksmaSigned && ttdLaksmaUrl ? (
                     <img
                       src={ttdLaksmaUrl}
                       alt="TTD Kadisminpersal"

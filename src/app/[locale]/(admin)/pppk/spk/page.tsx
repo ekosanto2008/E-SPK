@@ -95,6 +95,7 @@ export default async function PppkSpkPage() {
 
   const batch = (spk.spk_batch as any);
   const settings = batch.spk_settings;
+  const isFinal = spk.status === "selesai" || spk.status === "disetujui";
 
   const spkData = {
     nomorSurat: batch.nomor_surat,
@@ -105,7 +106,8 @@ export default async function PppkSpkPage() {
       jabatan: settings?.jabatan_laksma || "",
       kepmenhanNomor: settings?.kepmenhan_nomor || "",
       kepmenhanTanggal: settings?.kepmenhan_tanggal || "",
-      ttdUrl: settings?.ttd_laksma_url || "",
+      // TTD Kadis HANYA ada jika dokumen sudah final disahkan oleh Kadis (setelah PPPK TTD & bermeterai)
+      ttdUrl: isFinal ? settings?.ttd_laksma_url || "" : "",
     },
     pppk: {
       nama: pppk.nama,
