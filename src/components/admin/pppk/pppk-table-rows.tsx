@@ -57,7 +57,14 @@ export default function PppkTableRows({
         const pensionInfo = getPensionStatus(age);
 
         return (
-          <TableRow key={row.id} className="hover:bg-gray-50/50 dark:hover:bg-white/2">
+          <TableRow
+            key={row.id}
+            className={
+              isSelected
+                ? "bg-brand-50/60 hover:bg-brand-50 dark:bg-brand-950/25 dark:hover:bg-brand-950/35"
+                : "hover:bg-gray-50/50 dark:hover:bg-white/2"
+            }
+          >
             <TableCell className="w-10">
               <Checkbox
                 checked={isSelected}

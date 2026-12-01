@@ -154,8 +154,29 @@ export default function PppkManagement({
       });
     }
 
+    // Tempatkan peserta yang dicentang di baris paling atas; jika di-uncheck otomatis kembali ke posisi awal
+    if (selectedIds.length > 0) {
+      const selectedOrder = new Map(selectedIds.map((id, idx) => [id, idx]));
+      const selectedRows: PppkRecord[] = [];
+      const unselectedRows: PppkRecord[] = [];
+
+      for (const item of list) {
+        if (selectedOrder.has(item.id)) {
+          selectedRows.push(item);
+        } else {
+          unselectedRows.push(item);
+        }
+      }
+
+      selectedRows.sort(
+        (a, b) => (selectedOrder.get(a.id) ?? 0) - (selectedOrder.get(b.id) ?? 0)
+      );
+
+      return [...selectedRows, ...unselectedRows];
+    }
+
     return list;
-  }, [records, search, filterOption, sortField, sortOrder]);
+  }, [records, search, filterOption, sortField, sortOrder, selectedIds]);
 
   // Reset ke halaman 1 ketika filter/pencarian/urutan/jumlah baris berubah
   useEffect(() => {
@@ -202,7 +223,7 @@ export default function PppkManagement({
 
   const handleToggleSelect = (id: string) => {
     setSelectedIds((prev) =>
-      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
+      prev.includes(id) ? prev.filter((item) => item !== id) : [id, ...prev]
     );
   };
 
