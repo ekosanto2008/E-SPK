@@ -9,9 +9,10 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import TablePagination from "@/components/common/table-pagination";
 import { FileIcon, SearchIcon, UploadIcon } from "@/icons";
 import { Link } from "@/i18n/navigation";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import BatchGenerateDialog from "./batch-generate-dialog";
 import EditStatusModal from "./edit-status-modal";
 import ImportDialog from "./import-dialog";
@@ -63,6 +64,10 @@ export default function PppkManagement({
   const [isBatchOpen, setIsBatchOpen] = useState(false);
   const [editingPppk, setEditingPppk] = useState<PppkRecord | null>(null);
   const [isEditStatusOpen, setIsEditStatusOpen] = useState(false);
+
+  // Pagination state
+  const [currentPage, setCurrentPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
 
   // Sorting state (default: umur desc jika ingin mendahulukan yang tertua/mendekati pensiun)
   const [sortField, setSortField] = useState<SortField>(null);
@@ -152,6 +157,19 @@ export default function PppkManagement({
     return list;
   }, [records, search, filterOption, sortField, sortOrder]);
 
+  // Reset ke halaman 1 ketika filter/pencarian/urutan/jumlah baris berubah
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [search, filterOption, sortField, sortOrder, pageSize]);
+
+  const totalPages = Math.max(1, Math.ceil(filteredAndSorted.length / pageSize));
+  const safeCurrentPage = Math.min(currentPage, totalPages);
+
+  const paginatedRecords = useMemo(() => {
+    const start = (safeCurrentPage - 1) * pageSize;
+    return filteredAndSorted.slice(start, start + pageSize);
+  }, [filteredAndSorted, safeCurrentPage, pageSize]);
+
   // Statistik cards
   const stats = useMemo(() => {
     let habis = 0,
@@ -174,10 +192,11 @@ export default function PppkManagement({
   }, [records]);
 
   const handleSelectAll = (checked: boolean) => {
+    const pageIds = paginatedRecords.map((r) => r.id);
     if (checked) {
-      setSelectedIds(filteredAndSorted.map((r) => r.id));
+      setSelectedIds((prev) => Array.from(new Set([...prev, ...pageIds])));
     } else {
-      setSelectedIds([]);
+      setSelectedIds((prev) => prev.filter((id) => !pageIds.includes(id)));
     }
   };
 
@@ -371,8 +390,8 @@ export default function PppkManagement({
                 <TableCell className="w-10">
                   <Checkbox
                     checked={
-                      filteredAndSorted.length > 0 &&
-                      filteredAndSorted.every((r) => selectedIds.includes(r.id))
+                      paginatedRecords.length > 0 &&
+                      paginatedRecords.every((r) => selectedIds.includes(r.id))
                     }
                     onCheckedChange={(checked) =>
                       handleSelectAll(Boolean(checked))
@@ -418,7 +437,7 @@ export default function PppkManagement({
               </TableRow>
             </TableHeader>
             <PppkTableRows
-              records={filteredAndSorted}
+              records={paginatedRecords}
               selectedIds={selectedIds}
               onToggleSelect={handleToggleSelect}
               onEditStatus={(p) => {
@@ -428,6 +447,14 @@ export default function PppkManagement({
             />
           </Table>
         </div>
+
+        <TablePagination
+          currentPage={safeCurrentPage}
+          totalItems={filteredAndSorted.length}
+          pageSize={pageSize}
+          onPageChange={setCurrentPage}
+          onPageSizeChange={setPageSize}
+        />
       </div>
 
       <ImportDialog

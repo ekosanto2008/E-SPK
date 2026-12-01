@@ -10,9 +10,10 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import TablePagination from "@/components/common/table-pagination";
 import { Link } from "@/i18n/navigation";
 import { ArchiveIcon, EyeIcon, GearIcon, SearchIcon, UsersIcon } from "@/icons";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import EditStatusModal from "@/components/admin/pppk/edit-status-modal";
 import type { PppkRecord } from "@/components/admin/pppk/types";
 import {
@@ -44,6 +45,9 @@ export default function NonaktifManagement({
   const [selectedPppk, setSelectedPppk] = useState<PppkRecord | null>(null);
   const [isDetailOpen, setIsDetailOpen] = useState(false);
   const [isEditStatusOpen, setIsEditStatusOpen] = useState(false);
+
+  const [currentPage, setCurrentPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
 
   // Saring khusus personel non-aktif (pensiun, resign, atau meninggal)
   const nonAktifRecords = useMemo(() => {
@@ -129,6 +133,18 @@ export default function NonaktifManagement({
 
     return list;
   }, [nonAktifRecords, search, statusFilter, sortField, sortOrder]);
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [search, statusFilter, sortField, sortOrder, pageSize]);
+
+  const totalPages = Math.max(1, Math.ceil(filteredAndSorted.length / pageSize));
+  const safeCurrentPage = Math.min(currentPage, totalPages);
+
+  const paginatedRecords = useMemo(() => {
+    const start = (safeCurrentPage - 1) * pageSize;
+    return filteredAndSorted.slice(start, start + pageSize);
+  }, [filteredAndSorted, safeCurrentPage, pageSize]);
 
   const renderSortIndicator = (field: SortField) => {
     if (sortField !== field) {
@@ -343,15 +359,16 @@ export default function NonaktifManagement({
                   </TableCell>
                 </TableRow>
               ) : (
-                filteredAndSorted.map((row, index) => {
+                paginatedRecords.map((row, index) => {
                   const birthDate = getBirthDateFromNip(row.nip, row.tanggal_lahir);
                   const age = calculateAge(birthDate);
                   const statusInfo = getPegawaiStatusBadge(row);
+                  const rowNumber = (safeCurrentPage - 1) * pageSize + index + 1;
 
                   return (
                     <TableRow key={row.id} className="hover:bg-gray-50/50 dark:hover:bg-white/2">
                       <TableCell className="text-center font-mono text-xs text-gray-400">
-                        {index + 1}
+                        {rowNumber}
                       </TableCell>
 
                       <TableCell>
@@ -434,6 +451,14 @@ export default function NonaktifManagement({
             </TableBody>
           </Table>
         </div>
+
+        <TablePagination
+          currentPage={safeCurrentPage}
+          totalItems={filteredAndSorted.length}
+          pageSize={pageSize}
+          onPageChange={setCurrentPage}
+          onPageSizeChange={setPageSize}
+        />
       </div>
 
       {/* Modal Detail */}
