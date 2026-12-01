@@ -14,34 +14,40 @@ export async function POST(request: Request) {
 
     const supabaseAdmin = createAdminClient();
 
-    // 1. Ambil detail SPK beserta data masa kerja dari spk_batch
-    const { data: spkList, error: fetchErr } = await supabaseAdmin
-      .from("spk")
-      .select(`
-        id,
-        pppk_id,
-        spk_batch (
-          masa_kerja_mulai,
-          masa_kerja_selesai
-        )
-      `)
-      .in("id", ids);
+    // 1. Ambil detail SPK beserta data masa kerja dari spk_batch secara bertahap
+    const CHUNK_SIZE = 200;
+    const spkList: any[] = [];
+    for (let i = 0; i < ids.length; i += CHUNK_SIZE) {
+      const idChunk = ids.slice(i, i + CHUNK_SIZE);
+      const { data: chunkData, error: fetchErr } = await supabaseAdmin
+        .from("spk")
+        .select(`
+          id,
+          pppk_id,
+          spk_batch (
+            masa_kerja_mulai,
+            masa_kerja_selesai
+          )
+        `)
+        .in("id", idChunk);
 
-    if (fetchErr) {
-      return NextResponse.json({ error: fetchErr.message }, { status: 500 });
-    }
+      if (fetchErr) {
+        return NextResponse.json({ error: fetchErr.message }, { status: 500 });
+      }
+      if (chunkData) spkList.push(...chunkData);
 
-    // 2. Update status SPK menjadi selesai & bubuhkan tanggal pengesahan
-    const { error: signErr } = await supabaseAdmin
-      .from("spk")
-      .update({
-        status: "selesai",
-        ttd_laksma_at: new Date().toISOString(),
-      })
-      .in("id", ids);
+      // 2. Update status SPK menjadi selesai & bubuhkan tanggal pengesahan
+      const { error: signErr } = await supabaseAdmin
+        .from("spk")
+        .update({
+          status: "selesai",
+          ttd_laksma_at: new Date().toISOString(),
+        })
+        .in("id", idChunk);
 
-    if (signErr) {
-      return NextResponse.json({ error: signErr.message }, { status: 500 });
+      if (signErr) {
+        return NextResponse.json({ error: signErr.message }, { status: 500 });
+      }
     }
 
     // 3. Sinkronkan masa kontrak baru ke master PPPK

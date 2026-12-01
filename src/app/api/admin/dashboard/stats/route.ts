@@ -1,31 +1,41 @@
 import { createAdminClient } from "@/lib/supabase/admin";
 import { NextResponse } from "next/server";
 
+export const dynamic = "force-dynamic";
+
 export async function GET() {
   try {
     const supabaseAdmin = createAdminClient();
 
-    const [{ count: totalPppk }, { data: spks }] = await Promise.all([
+    const [
+      { count: totalPppk },
+      { count: pendingPppk },
+      { count: pendingLaksma },
+      { count: finished },
+    ] = await Promise.all([
       supabaseAdmin.from("pppk").select("*", { count: "exact", head: true }),
-      supabaseAdmin.from("spk").select("status").neq("status", "expired"),
+      supabaseAdmin
+        .from("spk")
+        .select("*", { count: "exact", head: true })
+        .eq("status", "menunggu_ttd_pppk"),
+      supabaseAdmin
+        .from("spk")
+        .select("*", { count: "exact", head: true })
+        .eq("status", "menunggu_ttd_laksma"),
+      supabaseAdmin
+        .from("spk")
+        .select("*", { count: "exact", head: true })
+        .eq("status", "selesai"),
     ]);
-
-    const pendingPppk = (spks || []).filter(
-      (s) => s.status === "menunggu_ttd_pppk"
-    ).length;
-    const pendingLaksma = (spks || []).filter(
-      (s) => s.status === "menunggu_ttd_laksma"
-    ).length;
-    const finished = (spks || []).filter((s) => s.status === "selesai").length;
 
     return NextResponse.json({
       success: true,
       stats: {
         totalPppk: totalPppk || 0,
-        pendingPppk,
-        pendingLaksma,
-        pendingValidation: pendingLaksma,
-        finished,
+        pendingPppk: pendingPppk || 0,
+        pendingLaksma: pendingLaksma || 0,
+        pendingValidation: pendingLaksma || 0,
+        finished: finished || 0,
       },
     });
   } catch (err: any) {

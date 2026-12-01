@@ -1,37 +1,42 @@
 import { createAdminClient } from "@/lib/supabase/admin";
+import { fetchAllRows } from "@/lib/supabase/fetch-all";
 import { NextResponse } from "next/server";
+
+export const dynamic = "force-dynamic";
 
 export async function GET() {
   try {
     const supabaseAdmin = createAdminClient();
 
-    const { data, error } = await supabaseAdmin
-      .from("pppk")
-      .select(`
-        id,
-        nip,
-        nama,
-        kontrak_mulai,
-        kontrak_selesai,
-        tempat_lahir,
-        tanggal_lahir,
-        pendidikan,
-        alamat,
-        jabatan,
-        unit_kerja,
-        profil_lengkap,
-        spk (
+    const data = await fetchAllRows((from, to) =>
+      supabaseAdmin
+        .from("pppk")
+        .select(`
           id,
-          status,
-          scan_ttd_url,
-          spk_batch (
-            nomor_surat
+          nip,
+          nama,
+          kontrak_mulai,
+          kontrak_selesai,
+          tempat_lahir,
+          tanggal_lahir,
+          pendidikan,
+          alamat,
+          jabatan,
+          unit_kerja,
+          profil_lengkap,
+          spk (
+            id,
+            status,
+            scan_ttd_url,
+            spk_batch (
+              nomor_surat
+            )
           )
-        )
-      `)
-      .order("kontrak_selesai", { ascending: true });
-
-    if (error) throw error;
+        `)
+        .order("kontrak_selesai", { ascending: true })
+        .order("id", { ascending: true })
+        .range(from, to)
+    );
 
     // Ambil metadata status tambahan dari storage
     let statusMap: Record<string, any> = {};

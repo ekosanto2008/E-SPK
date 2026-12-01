@@ -29,12 +29,26 @@ export async function POST(request: Request) {
     const supabaseAdmin = createAdminClient();
 
     // 1. Ambil data seluruh PPPK terpilih dan validasi Batas Usia Pensiun (BUP 58 Tahun)
-    const { data: selectedPppkList, error: pppkErr } = await supabaseAdmin
-      .from("pppk")
-      .select("id, nama, nip, tanggal_lahir")
-      .in("id", pppk_ids);
+    // Gunakan chunk 200 id agar aman untuk pemilihan massal > 1000 personel
+    const CHUNK_SIZE = 200;
+    const selectedPppkList: any[] = [];
+    for (let i = 0; i < pppk_ids.length; i += CHUNK_SIZE) {
+      const idChunk = pppk_ids.slice(i, i + CHUNK_SIZE);
+      const { data: chunkData, error: pppkErr } = await supabaseAdmin
+        .from("pppk")
+        .select("id, nama, nip, tanggal_lahir")
+        .in("id", idChunk);
 
-    if (pppkErr || !selectedPppkList?.length) {
+      if (pppkErr) {
+        return NextResponse.json(
+          { error: pppkErr.message || "Gagal mengambil data PPPK terpilih" },
+          { status: 500 }
+        );
+      }
+      if (chunkData) selectedPppkList.push(...chunkData);
+    }
+
+    if (!selectedPppkList.length) {
       return NextResponse.json(
         { error: "Data personel PPPK terpilih tidak ditemukan" },
         { status: 400 }
@@ -185,26 +199,33 @@ export async function POST(request: Request) {
       );
     }
 
-    // 3. Update SPK lama milik PPPK terpilih menjadi 'expired'
-    await supabaseAdmin
-      .from("spk")
-      .update({ status: "expired" })
-      .in("pppk_id", pppk_ids)
-      .neq("status", "expired");
+    // 3. Update SPK lama milik PPPK terpilih menjadi 'expired' (bertahap per chunk)
+    for (let i = 0; i < pppk_ids.length; i += CHUNK_SIZE) {
+      const idChunk = pppk_ids.slice(i, i + CHUNK_SIZE);
+      await supabaseAdmin
+        .from("spk")
+        .update({ status: "expired" })
+        .in("pppk_id", idChunk)
+        .neq("status", "expired");
+    }
 
-    // 4. Insert SPK baru untuk masing-masing PPPK
-    const newSpkRecords = pppk_ids.map((id: string) => ({
-      pppk_id: id,
-      batch_id: batch.id,
-      status: "menunggu_ttd_pppk",
-    }));
+    // 4. Insert SPK baru untuk masing-masing PPPK (bertahap per 500 baris)
+    const INSERT_CHUNK = 500;
+    for (let i = 0; i < pppk_ids.length; i += INSERT_CHUNK) {
+      const idChunk = pppk_ids.slice(i, i + INSERT_CHUNK);
+      const newSpkRecords = idChunk.map((id: string) => ({
+        pppk_id: id,
+        batch_id: batch.id,
+        status: "menunggu_ttd_pppk",
+      }));
 
-    const { error: spkErr } = await supabaseAdmin
-      .from("spk")
-      .insert(newSpkRecords);
+      const { error: spkErr } = await supabaseAdmin
+        .from("spk")
+        .insert(newSpkRecords);
 
-    if (spkErr) {
-      return NextResponse.json({ error: spkErr.message }, { status: 500 });
+      if (spkErr) {
+        return NextResponse.json({ error: spkErr.message }, { status: 500 });
+      }
     }
 
     return NextResponse.json({ success: true, batchId: batch.id });

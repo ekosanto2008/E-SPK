@@ -1,26 +1,31 @@
 import { createAdminClient } from "@/lib/supabase/admin";
+import { fetchAllRows } from "@/lib/supabase/fetch-all";
 import { NextResponse } from "next/server";
+
+export const dynamic = "force-dynamic";
 
 export async function GET() {
   try {
     const supabaseAdmin = createAdminClient();
 
-    const [
-      { data: profiles, error: pError },
-      { data: pppkList, error: pppkError },
-    ] = await Promise.all([
-      supabaseAdmin
-        .from("profiles")
-        .select("id, role, email, created_at")
-        .order("created_at", { ascending: false }),
-      supabaseAdmin
-        .from("pppk")
-        .select("user_id, nip, nama")
-        .not("user_id", "is", null),
+    const [profiles, pppkList] = await Promise.all([
+      fetchAllRows((from, to) =>
+        supabaseAdmin
+          .from("profiles")
+          .select("id, role, email, created_at")
+          .order("created_at", { ascending: false })
+          .order("id", { ascending: true })
+          .range(from, to)
+      ),
+      fetchAllRows((from, to) =>
+        supabaseAdmin
+          .from("pppk")
+          .select("user_id, nip, nama")
+          .not("user_id", "is", null)
+          .order("id", { ascending: true })
+          .range(from, to)
+      ),
     ]);
-
-    if (pError) throw pError;
-    if (pppkError) throw pppkError;
 
     const pppkMap = new Map((pppkList || []).map((p) => [p.user_id, p]));
 

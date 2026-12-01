@@ -37,14 +37,18 @@ export async function POST(request: Request) {
       emailToAuth = `${trimmedId}@spk.internal`;
 
       // 2. Lazy Registration & Sinkronisasi Kredensial Awal:
-      // Jika akun auth belum ada, buatkan otomatis.
-      // Jika user login menggunakan password default (NIP), pastikan kredensial auth tersinkronisasi.
-      const { data: userList } = await supabaseAdmin.auth.admin.listUsers();
-      const existingAuthUser = userList?.users?.find(
-        (u) => u.email === emailToAuth
-      );
+      // Cek user_id di tabel pppk atau profiles terlebih dahulu (aman untuk ribuan user tanpa limit 50 listUsers)
+      let authUserId: string | undefined = pppkData.user_id || undefined;
 
-      let authUserId = pppkData.user_id || existingAuthUser?.id;
+      if (!authUserId) {
+        const { data: existingProfile } = await supabaseAdmin
+          .from("profiles")
+          .select("id")
+          .eq("email", emailToAuth)
+          .maybeSingle();
+
+        authUserId = existingProfile?.id;
+      }
 
       if (!authUserId) {
         // Buat akun auth baru dengan password default = NIP
@@ -60,14 +64,36 @@ export async function POST(request: Request) {
             },
           });
 
-        if (createAuthErr || !newAuth.user) {
-          return NextResponse.json(
-            { error: createAuthErr?.message || "Gagal membuat akun PPPK" },
-            { status: 500 }
-          );
+        if (createAuthErr) {
+          // Fallback: jika akun auth ternyata sudah ada namun belum punya row di profiles
+          let page = 1;
+          while (!authUserId) {
+            const { data: pageData } = await supabaseAdmin.auth.admin.listUsers({
+              page,
+              perPage: 1000,
+            });
+            const users = pageData?.users || [];
+            const found = users.find((u) => u.email === emailToAuth);
+            if (found) {
+              authUserId = found.id;
+              break;
+            }
+            if (users.length < 1000) break;
+            page++;
+          }
+
+          if (!authUserId) {
+            return NextResponse.json(
+              { error: createAuthErr.message || "Gagal membuat akun PPPK" },
+              { status: 500 }
+            );
+          }
+        } else if (newAuth.user) {
+          authUserId = newAuth.user.id;
         }
-        authUserId = newAuth.user.id;
-      } else if (password === trimmedId) {
+      }
+
+      if (authUserId && password === trimmedId) {
         // Jika user login menggunakan password awal (NIP), pastikan kata sandi auth selalu sinkron
         await supabaseAdmin.auth.admin.updateUserById(authUserId, {
           password: password,
