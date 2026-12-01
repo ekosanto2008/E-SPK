@@ -133,7 +133,7 @@ export default function BatchGenerateDialog({
     };
   }, [selectedPppks, form.masa_kerja_selesai]);
 
-  // Cek apakah ada PPPK yang masa kontrak kerjanya masih aktif (> 3 bulan tersisa)
+  // Cek apakah ada PPPK yang masa kontrak kerjanya masih aktif (> 1 bulan tersisa)
   const activeContractsList = useMemo(() => {
     return selectedPppks.filter(
       (p) => getKontrakStatus(p.kontrak_selesai).status === "aktif"
@@ -269,7 +269,7 @@ export default function BatchGenerateDialog({
                       Validasi Kontrak Masih Aktif ({activeContractsList.length} Personel Terpilih)
                     </h4>
                     <p className="text-xs text-emerald-800 dark:text-emerald-300 mt-0.5">
-                      Sistem mendeteksi ada personel yang masa kontrak kerjanya saat ini <strong>masih aktif</strong> (belum memasuki periode habis kontrak &lt; 3 bulan):
+                      Sistem mendeteksi ada personel yang masa kontrak kerjanya saat ini <strong>masih aktif</strong> (belum memasuki periode habis kontrak &lt; 1 bulan):
                     </p>
                   </div>
                 </div>

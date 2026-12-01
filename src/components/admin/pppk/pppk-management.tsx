@@ -306,7 +306,7 @@ export default function PppkManagement({
               <option value="all">Semua Pegawai Aktif</option>
               <optgroup label="Status Kontrak">
                 <option value="habis">🔴 Kontrak Habis</option>
-                <option value="segera">🟡 Habis &lt; 3 Bulan</option>
+                <option value="segera">🟡 Habis &lt; 1 Bulan</option>
                 <option value="aktif">🟢 Masih Aktif</option>
               </optgroup>
               <optgroup label="Status Batas Usia Pensiun">

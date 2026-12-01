@@ -224,10 +224,10 @@ export function getKontrakStatus(kontrakSelesaiStr: string): {
     };
   }
 
-  if (diffDays <= 90) {
+  if (diffDays <= 30) {
     return {
       status: "segera",
-      label: "< 3 Bulan",
+      label: "< 1 Bulan",
       badgeClass: "bg-amber-50 text-amber-600 border-amber-200 dark:bg-amber-500/15 dark:text-amber-400",
     };
   }
@@ -266,7 +266,7 @@ export function getSpkStatusBadge(
     };
   }
 
-  // Jika masa kontrak sudah mendekati habis (< 3 Bulan) dan belum ada SPK baru yang dibuat:
+  // Jika masa kontrak sudah mendekati habis (< 1 Bulan) dan belum ada SPK baru yang dibuat:
   if (kontrakStatus === "segera") {
     return {
       label: "Siapkan SPK Baru",
@@ -282,7 +282,7 @@ export function getSpkStatusBadge(
     };
   }
 
-  // Jika kontrak masih aktif (> 3 Bulan):
+  // Jika kontrak masih aktif (> 1 Bulan):
   if (status === "selesai") {
     return {
       label: "Final (Selesai)",

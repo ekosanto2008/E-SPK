@@ -43,7 +43,7 @@ export default function SummaryCards({
       <div className="rounded-2xl border border-amber-200 bg-white p-5 dark:border-amber-900/30 dark:bg-white/3">
         <div className="flex items-center justify-between">
           <div>
-            <p className="text-sm font-medium text-amber-500 dark:text-amber-400">Habis &lt; 3 Bulan</p>
+            <p className="text-sm font-medium text-amber-500 dark:text-amber-400">Habis &lt; 1 Bulan</p>
             <h3 className="mt-2 text-title-md font-bold text-amber-600 dark:text-amber-400">{segera}</h3>
           </div>
           <Badge variant="light" color="warning" size="sm">Perhatian</Badge>
