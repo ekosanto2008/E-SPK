@@ -1,13 +1,54 @@
 import { createAdminClient } from "@/lib/supabase/admin";
 import { NextResponse } from "next/server";
 
+const DEFAULT_TEST_SECRET_KEY = "1x0000000000000000000000000000000AA";
+
 export async function POST(request: Request) {
   try {
-    const { identifier, password } = await request.json();
+    const { identifier, password, turnstileToken } = await request.json();
 
     if (!identifier || !password) {
       return NextResponse.json(
         { error: "NIP / Email dan Password wajib diisi" },
+        { status: 400 }
+      );
+    }
+
+    if (!turnstileToken) {
+      return NextResponse.json(
+        { error: "Verifikasi keamanan Cloudflare wajib diselesaikan." },
+        { status: 400 }
+      );
+    }
+
+    // Verifikasi token Cloudflare Turnstile di sisi server
+    const secretKey = process.env.TURNSTILE_SECRET_KEY || DEFAULT_TEST_SECRET_KEY;
+    const forwardedFor = request.headers.get("x-forwarded-for");
+    const remoteip = forwardedFor ? forwardedFor.split(",")[0].trim() : undefined;
+
+    const formData = new URLSearchParams();
+    formData.append("secret", secretKey);
+    formData.append("response", String(turnstileToken));
+    if (remoteip) {
+      formData.append("remoteip", remoteip);
+    }
+
+    const cfRes = await fetch(
+      "https://challenges.cloudflare.com/turnstile/v0/siteverify",
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: formData.toString(),
+      }
+    );
+
+    const cfJson = await cfRes.json();
+    if (!cfRes.ok || !cfJson.success) {
+      return NextResponse.json(
+        {
+          error:
+            "Verifikasi keamanan Cloudflare gagal atau kedaluwarsa. Silakan ulangi.",
+        },
         { status: 400 }
       );
     }

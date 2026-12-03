@@ -1,5 +1,6 @@
 "use client";
 
+import TurnstileWidget from "@/components/common/turnstile-widget";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -23,6 +24,8 @@ import { signInSchema, type SignInFormData } from "./schema";
 export default function SignInFormFields() {
   const [showPassword, setShowPassword] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [turnstileToken, setTurnstileToken] = useState("");
+  const [turnstileResetKey, setTurnstileResetKey] = useState(0);
   const searchParams = useSearchParams();
   const reason = searchParams?.get("reason");
   const router = useRouter();
@@ -42,22 +45,37 @@ export default function SignInFormFields() {
     mode: "onTouched",
   });
 
+  const resetTurnstile = () => {
+    setTurnstileToken("");
+    setTurnstileResetKey((prev) => prev + 1);
+  };
+
   const handleFormSubmit = async (data: SignInFormData) => {
     setErrorMessage(null);
+
+    if (!turnstileToken) {
+      setErrorMessage(
+        "Silakan selesaikan verifikasi keamanan Cloudflare terlebih dahulu."
+      );
+      return;
+    }
+
     try {
-      // 1. Panggil API Route untuk verifikasi NIP / Email & Lazy Registration
+      // 1. Panggil API Route untuk verifikasi Turnstile, NIP / Email & Lazy Registration
       const res = await fetch("/api/auth/login-nip", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           identifier: data.identifier,
           password: data.password,
+          turnstileToken,
         }),
       });
 
       const json = await res.json();
       if (!res.ok) {
         setErrorMessage(json.error || "Gagal masuk");
+        resetTurnstile();
         return;
       }
 
@@ -80,6 +98,7 @@ export default function SignInFormFields() {
         } else {
           setErrorMessage(authError?.message || "Gagal melakukan autentikasi ke sistem.");
         }
+        resetTurnstile();
         return;
       }
 
@@ -125,6 +144,7 @@ export default function SignInFormFields() {
       }
     } catch (err: any) {
       setErrorMessage(err.message || "Terjadi kesalahan tidak terduga");
+      resetTurnstile();
     }
   };
 
@@ -214,6 +234,20 @@ export default function SignInFormFields() {
             Ingat saya
           </FieldLabel>
         </Field>
+      </div>
+
+      <div className="pt-1">
+        <TurnstileWidget
+          resetKey={turnstileResetKey}
+          onVerify={(token) => setTurnstileToken(token)}
+          onExpire={() => setTurnstileToken("")}
+          onError={() => {
+            setTurnstileToken("");
+            setErrorMessage(
+              "Gagal memuat verifikasi Cloudflare. Muat ulang halaman dan coba lagi."
+            );
+          }}
+        />
       </div>
 
       <div>
