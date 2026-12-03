@@ -27,7 +27,7 @@ export default async function AdminSettingsPage() {
       <div className="space-y-6">
         <ComponentCard
           title="Data Pihak Kesatu & Dasar Perjanjian"
-          desc="Atur data Laksma Pertama TNI dan Kepmenhan yang akan tercantum pada setiap dokumen SPK PPPK."
+          desc="Atur data pejabat penandatangan dan no. kep yang akan dicantumkan pada setiap dokumen spk pppk."
         >
           <SettingsForm initialData={settings} />
         </ComponentCard>
