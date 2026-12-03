@@ -239,7 +239,12 @@ export default function SignInFormFields() {
       <div className="pt-1">
         <TurnstileWidget
           resetKey={turnstileResetKey}
-          onVerify={(token) => setTurnstileToken(token)}
+          onVerify={(token) => {
+            setTurnstileToken(token);
+            setErrorMessage((prev) =>
+              prev && prev.includes("Cloudflare") ? null : prev
+            );
+          }}
           onExpire={() => setTurnstileToken("")}
           onError={() => {
             setTurnstileToken("");

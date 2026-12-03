@@ -79,6 +79,7 @@ export default function TurnstileWidget({
     script.async = true;
     script.defer = true;
     script.onload = () => setScriptLoaded(true);
+    script.onerror = () => onErrorRef.current?.();
     document.head.appendChild(script);
   }, []);
 
